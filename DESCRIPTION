@@ -2,7 +2,7 @@ Package: pasoapaso
 Type: Package
 Title: Step-by-Step ANOVA and Regression from Summary Statistics
 Version: 0.1.0
-Authors@R: person("Mauricio", "Delgado", role = c("aut", "cre"),
+Authors@R: person("Mauricio Ricardo", "Delgado Quintero", role = c("aut", "cre"),
     email = "mr.delgado@uniandes.edu.co")
 Description: Didactic tools (with Spanish output) for introductory statistical
     modelling courses. Rebuilds ANOVA tables from means, standard deviations
@@ -15,7 +15,11 @@ Description: Didactic tools (with Spanish output) for introductory statistical
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.0)
-Imports: stats
-Suggests: testthat (>= 3.0.0)
+Imports: stats, utils
+Suggests: knitr, rmarkdown, testthat (>= 3.0.0)
+VignetteBuilder: knitr
+URL: https://github.com/mauricio1308/pasoapaso
+BugReports: https://github.com/mauricio1308/pasoapaso/issues
+Language: es
 Config/testthat/edition: 3
 RoxygenNote: 7.3.3

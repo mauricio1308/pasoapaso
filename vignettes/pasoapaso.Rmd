@@ -1,0 +1,115 @@
+---
+title: "ANOVA y regresión con información incompleta"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{ANOVA y regresión con información incompleta}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+```{r}
+library(pasoapaso)
+```
+
+En los cursos introductorios de modelado estadístico muchos ejercicios no dan
+los datos, sino un **resumen** (medias, desviaciones, una tabla con huecos, la
+matriz $(X^tX)^{-1}$...). `pasoapaso` resuelve esos ejercicios y muestra cada
+paso, para que el estudiante pueda comparar con su procedimiento a mano.
+
+## 1. ANOVA de un factor desde medias y desviaciones
+
+Tiempos de entrega (días) de tres tamaños de automóvil:
+
+```{r}
+a <- anova1_resumen(medias = c(78, 64, 48), sd = c(30, 20, 17),
+                    n = c(16, 25, 25))
+a
+```
+
+¿El tiempo total de 100 compactos supera al de 50 subcompactos más 30
+normales? Es un contraste $H_0: 100\mu_2 - 50\mu_1 - 30\mu_3 = 0$:
+
+```{r}
+contraste_medias(c(78, 64, 48), n = c(16, 25, 25), mse = a$mse,
+                 gl_error = a$gl_error, c = c(-50, 100, -30),
+                 alternativa = "mayor", alpha = 0.01)
+```
+
+## 2. Completar una tabla ANOVA con huecos
+
+`completar_anova()` recibe la tabla con `NA` y la llena propagando
+$SC = MC \cdot gl$, $F = MC/MSE$ y las sumas hacia el total. En este
+ejemplo de tres factores, el dato de la triple interacción es su cuadrado medio:
+
+```{r}
+tab <- data.frame(
+  fuente = c("marca", "tipo", "temperatura", "marca:tipo", "marca:temperatura",
+             "tipo:temperatura", "marca:tipo:temperatura", "Residual", "Total"),
+  SC = c(833.72, 1906.77, 160.44, 200.72, 187.05, NA, NA, 172, 3484.88),
+  gl = c(2, 1, 1, 2, 2, 1, 2, 24, NA),
+  MC = c(NA, NA, NA, NA, NA, NA, 7.58, NA, NA))
+completar_anova(tab, N = 36)
+```
+
+### Pasar al error lo que no es significativo
+
+Si solo se conocen las medias de un factor, `ss_entre()` da su suma de
+cuadrados. Con `agrupar` se reestima el MSE sin los términos no significativos:
+
+```{r}
+tab <- data.frame(fuente = c("A", "B", "C", "B:C", "Error", "Total"),
+                  gl = c(2, 2, 1, 2, NA, NA),
+                  SC = c(ss_entre(c(40, 60, 65), n = 24), 10, 20, 30, NA, 9000))
+r <- completar_anova(tab, N = 72, agrupar = c("B", "C", "B:C"))
+r
+tukey_resumen(c(`140 HP` = 40, `160 HP` = 60, `200 HP` = 65), n = 24,
+              mse = r$mse, gl_error = r$gl_error)
+```
+
+## 3. Dos factores desde medias por celda
+
+```{r}
+medias <- rbind(c(39.5, 46, 63, 60), c(43.5, 56.5, 69.5, 72.5),
+                c(45.5, 58, 68.5, 67))
+sds <- rbind(c(2.12, 1.41, 8.48, 1.41), c(0.71, 0.71, 0.71, 0.71),
+             c(2.12, 2.83, 2.12, 8.49))
+anova2_resumen(medias, sds, r = 2, nombres = c("Temperatura", "Catalizador"))
+```
+
+## 4. Regresión desde $(X^tX)^{-1}$ y $X^tY$
+
+```{r}
+A <- simetrica(c(2, 0, 8, 0, 0, 2, 0, 0, -1, 2.5)) / 8
+m <- ols_matrices(xtx_inv = A, xty = c(2, 1, -20, -10), n = 40,
+                  ssr = 720, sst = 850)
+m
+```
+
+Prueba de $H_0: \beta_1 = -2\beta_2$ e intervalo para la media en
+$x_0 = (1, 10, 1, 0)$:
+
+```{r}
+contraste_lineal(m$coef, c(0, 1, 2, 0), vcov = m$vcov, gl = m$gl_error)
+contraste_lineal(m$coef, c(1, 10, 1, 0), vcov = m$vcov, gl = m$gl_error)$ic
+```
+
+F parcial a partir de $R^2$ y $R^2$ ajustado:
+
+```{r}
+f_parcial(q = 2, gl_error = 36, r2_r = 0.78, r2_c = 720 / 850)
+r2_ajustado(n = 40, k = 1, r2 = 0.78)
+```
+
+## 5. Levene y Brown-Forsythe paso a paso
+
+```{r}
+y <- c(7, 2, 3, 6, 3, 6)
+g <- rep(c("Nivel 1", "Nivel 2"), each = 3)
+lv <- levene_paso_a_paso(y, g, centro = "media")
+lv$datos
+lv
+```
