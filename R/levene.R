@@ -10,6 +10,16 @@
 #' @param grupo Factor (o vector) con el nivel de cada dato.
 #' @param centro "media" (Levene) o "mediana" (Brown-Forsythe).
 #' @param alpha Nivel de significancia.
+#' @return Objeto de clase \code{c("levene_paso_a_paso", "pasoapaso")}:
+#'   una lista que se imprime con los pasos de la prueba, con los elementos
+#'   \describe{
+#'     \item{titulo, pasos, conclusion}{texto de la salida impresa;}
+#'     \item{datos}{data frame con el grupo, el dato \code{y}, el centro
+#'       de su grupo y el dato transformado \code{z};}
+#'     \item{medias_z}{vector con la media de los \code{z} de cada grupo;}
+#'     \item{tabla}{la tabla ANOVA de un factor sobre los \code{z};}
+#'     \item{W}{el estadistico de la prueba (el F de esa tabla).}
+#'   }
 #' @examples
 #' y <- c(7, 2, 3, 6, 3, 6)
 #' g <- rep(c("Nivel 1", "Nivel 2"), each = 3)

@@ -11,6 +11,15 @@
 #' @param sst Suma de cuadrados total (necesaria con SSR).
 #' @param r2_r,r2_c R cuadrado del restringido y del completo.
 #' @param alpha Nivel de significancia.
+#' @return Objeto de clase \code{c("f_parcial", "pasoapaso")}: una lista
+#'   que se imprime con los pasos de la prueba, con los elementos
+#'   \describe{
+#'     \item{titulo, pasos, conclusion}{texto de la salida impresa;}
+#'     \item{F}{el estadistico F parcial;}
+#'     \item{F_critico}{el percentil \eqn{1 - \alpha} de la F con
+#'       \code{q} y \code{gl_error} grados de libertad;}
+#'     \item{p_valor}{el p-valor.}
+#'   }
 #' @examples
 #' # Con SSR: modelo con X1..X5 (SSR = 700) vs sin X1 (SSR = 600)
 #' f_parcial(q = 1, gl_error = 44, ssr_r = 600, ssr_c = 700, sst = 1000)
@@ -90,6 +99,17 @@ r2_ajustado <- function(n, k, r2 = NULL, sse = NULL, sst = NULL, ssr = NULL) {
 #' @param yty Suma de cuadrados no centrada \eqn{Y^tY}.
 #' @param media_y Media de Y.
 #' @param alpha Nivel de significancia.
+#' @return Objeto de clase \code{c("ols_matrices", "pasoapaso")}: una lista
+#'   que se imprime con los pasos del calculo, con los elementos
+#'   \describe{
+#'     \item{titulo, pasos}{texto de la salida impresa;}
+#'     \item{tabla}{data frame con cada coeficiente, su estimacion, error
+#'       estandar, estadistico t y p-valor;}
+#'     \item{anova}{la tabla ANOVA de la regresion;}
+#'     \item{coef}{vector de coeficientes estimados \eqn{\hat\beta};}
+#'     \item{vcov}{matriz de varianzas y covarianzas \eqn{MSE (X^tX)^{-1}};}
+#'     \item{mse, gl_error}{cuadrado medio y grados de libertad del error.}
+#'   }
 #' @examples
 #' A <- simetrica(c(2, 0, 8, 0, 0, 2, 0, 0, -1, 2.5)) / 8
 #' ols_matrices(xtx_inv = A, xty = c(2, 1, -20, -10), n = 40, ssr = 720, sst = 850)
@@ -140,6 +160,9 @@ ols_matrices <- function(xtx = NULL, xty, n, xtx_inv = NULL, sst = NULL,
 #' @param x Nombres de las variables explicativas del nuevo modelo (sin el intercepto).
 #' @param y Nombre de la nueva respuesta: una columna de \code{xtx} o "Y".
 #' @param intercepto Nombre de la columna de unos en \code{xtx}.
+#' @return Lista con \code{xtx}, la matriz \eqn{X^tX} del nuevo modelo
+#'   (intercepto y variables \code{x}, en ese orden), y \code{xty}, el
+#'   vector \eqn{X^tY} con la nueva respuesta \code{y}.
 #' @examples
 #' nm <- c("1", "X1", "X2", "X3", "X4", "X5")
 #' XtX <- simetrica(c(252, 5, 229, 2, -3, 61, -6, -14, -11, 67,

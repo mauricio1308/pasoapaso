@@ -1,5 +1,9 @@
 # pasoapaso (desarrollo)
 
+* La documentación de `contraste_medias()`, `f_parcial()`,
+  `levene_paso_a_paso()`, `ols_matrices()` y `xtx_submodelo()` describe el
+  valor que devuelven (`\value`).
+* `tests/testthat.R`: las pruebas ahora corren en `R CMD check`.
 * `cambiar_referencia()`: reexpresa coeficientes (y su matriz de covarianzas)
   al cambiar la categoria de referencia de las dummies o al pasar al modelo sin
   intercepto; incluye pendientes por categoria.

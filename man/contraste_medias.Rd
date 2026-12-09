@@ -34,6 +34,18 @@ Si tiene nombres, se completan con 0 los coeficientes que no aparecen.}
 
 \item{alpha}{Nivel de significancia.}
 }
+\value{
+Objeto de clase \code{c("contraste_lineal", "pasoapaso")}: una
+  lista que se imprime con los pasos de la prueba, con los elementos
+  \describe{
+    \item{titulo, pasos, conclusion}{texto de la salida impresa;}
+    \item{estimacion}{la estimacion \eqn{\sum c_i \bar y_i} del contraste;}
+    \item{ee}{su error estandar;}
+    \item{t, t_critico, p_valor}{estadistico t, valor critico y p-valor;}
+    \item{ic}{intervalo de confianza bilateral de nivel \code{1 - alpha};}
+    \item{gl}{grados de libertad (los del error).}
+  }
+}
 \description{
 Prueba \eqn{H_0: \sum c_i \mu_i = h_0} con
 \eqn{Var = MSE \sum c_i^2 / n_i}.

@@ -32,6 +32,17 @@ f_parcial(
 
 \item{alpha}{Nivel de significancia.}
 }
+\value{
+Objeto de clase \code{c("f_parcial", "pasoapaso")}: una lista
+  que se imprime con los pasos de la prueba, con los elementos
+  \describe{
+    \item{titulo, pasos, conclusion}{texto de la salida impresa;}
+    \item{F}{el estadistico F parcial;}
+    \item{F_critico}{el percentil \eqn{1 - \alpha} de la F con
+      \code{q} y \code{gl_error} grados de libertad;}
+    \item{p_valor}{el p-valor.}
+  }
+}
 \description{
 \eqn{F = [(SSE_R - SSE_C)/q] / [SSE_C / gl_C]}. Acepta la informacion en
 la forma que la de el enunciado: SSE de ambos modelos, SSR de ambos (con

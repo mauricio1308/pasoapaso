@@ -18,6 +18,11 @@ pasarse solo el triangulo inferior a traves de \code{simetrica()}.}
 
 \item{intercepto}{Nombre de la columna de unos en \code{xtx}.}
 }
+\value{
+Lista con \code{xtx}, la matriz \eqn{X^tX} del nuevo modelo
+  (intercepto y variables \code{x}, en ese orden), y \code{xty}, el
+  vector \eqn{X^tY} con la nueva respuesta \code{y}.
+}
 \description{
 Si se conoce la matriz \eqn{X^tX} de un modelo con todas las variables
 (incluida la columna de unos), las matrices de cualquier otra regresion

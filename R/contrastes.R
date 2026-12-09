@@ -65,6 +65,16 @@ contraste_lineal <- function(coef, c, h0 = 0, vcov = NULL, gl = NULL,
 #' @param mse Cuadrado medio del error.
 #' @param gl_error Grados de libertad del error.
 #' @inheritParams contraste_lineal
+#' @return Objeto de clase \code{c("contraste_lineal", "pasoapaso")}: una
+#'   lista que se imprime con los pasos de la prueba, con los elementos
+#'   \describe{
+#'     \item{titulo, pasos, conclusion}{texto de la salida impresa;}
+#'     \item{estimacion}{la estimacion \eqn{\sum c_i \bar y_i} del contraste;}
+#'     \item{ee}{su error estandar;}
+#'     \item{t, t_critico, p_valor}{estadistico t, valor critico y p-valor;}
+#'     \item{ic}{intervalo de confianza bilateral de nivel \code{1 - alpha};}
+#'     \item{gl}{grados de libertad (los del error).}
+#'   }
 #' @examples
 #' # 100 compactos vs 50 subcompactos + 30 normales
 #' a <- anova1_resumen(c(78, 64, 48), c(30, 20, 17), c(16, 25, 25))

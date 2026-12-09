@@ -35,6 +35,19 @@ y \code{media_y}).}
 
 \item{alpha}{Nivel de significancia.}
 }
+\value{
+Objeto de clase \code{c("ols_matrices", "pasoapaso")}: una lista
+  que se imprime con los pasos del calculo, con los elementos
+  \describe{
+    \item{titulo, pasos}{texto de la salida impresa;}
+    \item{tabla}{data frame con cada coeficiente, su estimacion, error
+      estandar, estadistico t y p-valor;}
+    \item{anova}{la tabla ANOVA de la regresion;}
+    \item{coef}{vector de coeficientes estimados \eqn{\hat\beta};}
+    \item{vcov}{matriz de varianzas y covarianzas \eqn{MSE (X^tX)^{-1}};}
+    \item{mse, gl_error}{cuadrado medio y grados de libertad del error.}
+  }
+}
 \description{
 Calcula \eqn{\hat\beta = (X^tX)^{-1} X^tY}, la tabla ANOVA de la regresion
 y la matriz de varianzas y covarianzas \eqn{MSE (X^tX)^{-1}}.

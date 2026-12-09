@@ -15,6 +15,18 @@ levene_paso_a_paso(y, grupo, centro = c("media", "mediana"), alpha = 0.05)
 
 \item{alpha}{Nivel de significancia.}
 }
+\value{
+Objeto de clase \code{c("levene_paso_a_paso", "pasoapaso")}:
+  una lista que se imprime con los pasos de la prueba, con los elementos
+  \describe{
+    \item{titulo, pasos, conclusion}{texto de la salida impresa;}
+    \item{datos}{data frame con el grupo, el dato \code{y}, el centro
+      de su grupo y el dato transformado \code{z};}
+    \item{medias_z}{vector con la media de los \code{z} de cada grupo;}
+    \item{tabla}{la tabla ANOVA de un factor sobre los \code{z};}
+    \item{W}{el estadistico de la prueba (el F de esa tabla).}
+  }
+}
 \description{
 Transforma cada dato en \eqn{z_{ij} = |y_{ij} - c_i|}, con \eqn{c_i} la
 media (Levene) o la mediana (Brown-Forsythe) de su grupo, y hace un ANOVA
