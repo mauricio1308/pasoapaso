@@ -1,0 +1,21 @@
+Package: pasoapaso
+Type: Package
+Title: Step-by-Step ANOVA and Regression from Summary Statistics
+Version: 0.1.0
+Authors@R: person("Mauro", "Delgado", role = c("aut", "cre"),
+    email = "dmaurodelgado@gmail.com")
+Description: Didactic tools (with Spanish output) for introductory statistical
+    modelling courses. Rebuilds ANOVA tables from means, standard deviations
+    and sample sizes; completes partially filled ANOVA tables by propagating
+    the identities SS = MS * df, F = MS / MSE and the additivity of sums of
+    squares and degrees of freedom, recording each deduction; tests linear
+    contrasts of coefficients or group means; computes partial F tests from
+    SSE, SSR or R-squared; estimates least squares models from X'X and X'Y;
+    and shows the transformed data behind Levene and Brown-Forsythe tests.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.0)
+Imports: stats
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+RoxygenNote: 7.3.3
