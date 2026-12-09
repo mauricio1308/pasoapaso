@@ -2,8 +2,8 @@ Package: pasoapaso
 Type: Package
 Title: Step-by-Step ANOVA and Regression from Summary Statistics
 Version: 0.1.0
-Authors@R: person("Mauro", "Delgado", role = c("aut", "cre"),
-    email = "dmaurodelgado@gmail.com")
+Authors@R: person("Mauricio", "Delgado", role = c("aut", "cre"),
+    email = "mr.delgado@uniandes.edu.co")
 Description: Didactic tools (with Spanish output) for introductory statistical
     modelling courses. Rebuilds ANOVA tables from means, standard deviations
     and sample sizes; completes partially filled ANOVA tables by propagating
