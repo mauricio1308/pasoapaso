@@ -23,30 +23,36 @@ f_parcial <- function(q, gl_error, sse_r = NULL, sse_c = NULL, ssr_r = NULL,
   pasos <- character()
   if (!is.null(r2_r) && !is.null(r2_c)) {
     num <- (r2_c - r2_r) / q; den <- (1 - r2_c) / gl_error
-    pasos <- c(pasos, sprintf("F = [(R2_C - R2_R)/q] / [(1 - R2_C)/gl] = [(%s - %s)/%s] / [(1 - %s)/%s]",
-                              fmt(r2_c), fmt(r2_r), q, fmt(r2_c), gl_error))
+    pasos <- c(pasos, "Formula" = "F = [(R2_C - R2_R) / q] / [(1 - R2_C) / gl]",
+               "Reemplazando" = sprintf("F = [(%s - %s) / %s] / [(1 - %s) / %s]",
+                                        fmt(r2_c), fmt(r2_r), q, fmt(r2_c), gl_error))
   } else {
     if (is.null(sse_r) || is.null(sse_c)) {
       if (is.null(ssr_r) || is.null(ssr_c) || is.null(sst))
         stop("Dar (sse_r, sse_c), (ssr_r, ssr_c, sst) o (r2_r, r2_c).")
       sse_r <- sst - ssr_r; sse_c <- sst - ssr_c
-      pasos <- c(pasos, sprintf("SSE_R = SST - SSR_R = %s;  SSE_C = SST - SSR_C = %s",
-                                fmt(sse_r), fmt(sse_c)))
+      pasos <- c(pasos,
+                 "SSE restringido" = sprintf("= SST - SSR = %s - %s = %s", fmt(sst), fmt(ssr_r), fmt(sse_r)),
+                 "SSE completo" = sprintf("= SST - SSR = %s - %s = %s", fmt(sst), fmt(ssr_c), fmt(sse_c)))
     }
     num <- (sse_r - sse_c) / q; den <- sse_c / gl_error
-    pasos <- c(pasos, sprintf("F = [(SSE_R - SSE_C)/q] / [SSE_C/gl] = [(%s - %s)/%s] / [%s/%s]",
-                              fmt(sse_r), fmt(sse_c), q, fmt(sse_c), gl_error))
+    pasos <- c(pasos, "Formula" = "F = [(SSE_R - SSE_C) / q] / [SSE_C / gl]",
+               "Reemplazando" = sprintf("F = [(%s - %s) / %s] / [%s / %s]",
+                                        fmt(sse_r), fmt(sse_c), q, fmt(sse_c), gl_error))
   }
   f <- num / den
   crit <- stats::qf(1 - alpha, q, gl_error)
   p <- stats::pf(f, q, gl_error, lower.tail = FALSE)
-  pasos <- c(pasos, sprintf("F = %s / %s = %s con gl = (%s, %s)", fmt(num), fmt(den), fmt(f), q, gl_error),
-             sprintf("F critico = %s;  p-valor = %s", fmt(crit), fmt(p)))
+  pasos <- c("H0" = sprintf("los %d coeficientes que se quitan son 0 (el modelo restringido basta)", q),
+             pasos,
+             "Estadistico" = sprintf("F = %s / %s = %s      (gl = %s, %s)", fmt(num), fmt(den), fmt(f), q, gl_error),
+             "Region de rechazo" = sprintf("F > %s", fmt(crit)),
+             "p-valor" = fmt_p(p))
   nueva_salida("f_parcial", "Prueba F parcial (modelos anidados)", pasos,
                F = f, F_critico = crit, p_valor = p,
                conclusion = if (f > crit)
-                 "Decision: se rechaza H0 (los coeficientes quitados no son todos cero)."
-               else "Decision: no se rechaza H0 (se pueden quitar las variables).")
+                 sprintf("Decision: se rechaza H0  (F = %s > %s): las variables quitadas si aportan.", fmt(f), fmt(crit))
+               else sprintf("Decision: no se rechaza H0  (F = %s <= %s): se pueden quitar esas variables.", fmt(f), fmt(crit)))
 }
 
 #' R cuadrado ajustado
@@ -95,10 +101,10 @@ ols_matrices <- function(xtx = NULL, xty, n, xtx_inv = NULL, sst = NULL,
   b <- drop(xtx_inv %*% xty)
   names(b) <- if (!is.null(rownames(xtx_inv))) rownames(xtx_inv) else paste0("b", seq_along(b) - 1)
   p <- length(b)
-  pasos <- sprintf("b = (X'X)^-1 X'Y = (%s)", paste(fmt(b), collapse = ", "))
+  pasos <- c("Coeficientes" = sprintf("b = (X'X)^-1 X'Y = (%s)", paste(fmt(b), collapse = ", ")))
   if (!is.null(yty) && !is.null(media_y)) {
-    if (is.null(sst)) { sst <- yty - n * media_y^2; pasos <- c(pasos, sprintf("SST = Y'Y - n*ybar^2 = %s", fmt(sst))) }
-    if (is.null(sse)) { sse <- yty - sum(b * xty); pasos <- c(pasos, sprintf("SSE = Y'Y - b'X'Y = %s", fmt(sse))) }
+    if (is.null(sst)) { sst <- yty - n * media_y^2; pasos <- c(pasos, "SS Total" = sprintf("= Y'Y - n ybar^2 = %s", fmt(sst))) }
+    if (is.null(sse)) { sse <- yty - sum(b * xty); pasos <- c(pasos, "SS Error" = sprintf("= Y'Y - b'X'Y = %s", fmt(sse))) }
   }
   tab <- data.frame(fuente = c("Regresion", "Error", "Total"),
                     gl = c(p - 1, n - p, n - 1),
@@ -113,9 +119,9 @@ ols_matrices <- function(xtx = NULL, xty, n, xtx_inv = NULL, sst = NULL,
                       p_valor = 2 * stats::pt(-abs(b / sqrt(diag(V))), n - p))
   r2 <- an$tabla$SC[1] / an$tabla$SC[3]
   pasos <- c(pasos, an$pasos,
-             sprintf("V(b) = MSE (X'X)^-1 con MSE = %s", fmt(mse)),
-             sprintf("R2 = SSR/SST = %s;  R2 ajustado = %s", fmt(r2),
-                     fmt(r2_ajustado(n, p - 1, r2 = r2))))
+             "Var(b)" = sprintf("= MSE (X'X)^-1, con MSE = %s", fmt(mse)),
+             "R2" = sprintf("= SSR / SST = %s / %s = %s", fmt(an$tabla$SC[1]), fmt(an$tabla$SC[3]), fmt(r2)),
+             "R2 ajustado" = sprintf("= %s", fmt(r2_ajustado(n, p - 1, r2 = r2))))
   nueva_salida("ols_matrices", "Regresion desde X'X y X'Y", pasos,
                tabla = coefs, anova = an$tabla, coef = b, vcov = V, mse = mse,
                gl_error = n - p)

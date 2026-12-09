@@ -60,7 +60,8 @@ completar_anova <- function(tabla, N = NULL, agrupar = NULL, alpha = 0.05) {
   pasos <- character()
   fijar <- function(i, col, valor, como) {
     tabla[i, col] <<- valor
-    pasos <<- c(pasos, sprintf("%s[%s] = %s = %s", col, tabla$fuente[i], como, fmt(valor)))
+    etiqueta <- sprintf("%s %s", c(gl = "gl", SC = "SS", MC = "MS", F = "F")[[col]], tabla$fuente[i])
+    pasos <<- c(pasos, stats::setNames(sprintf("= %s = %s", como, fmt(valor)), etiqueta))
     TRUE
   }
   conocido <- function(i, col) !is.na(tabla[i, col])
@@ -72,21 +73,21 @@ completar_anova <- function(tabla, N = NULL, agrupar = NULL, alpha = 0.05) {
     for (i in seq_len(nrow(tabla))) {
       gl <- tabla$gl[i]; sc <- tabla$SC[i]; mc <- tabla$MC[i]
       if (is.na(sc) && !is.na(mc) && !is.na(gl))
-        cambio <- fijar(i, "SC", mc * gl, sprintf("MC * gl = %s * %s", fmt(mc), fmt(gl)))
+        cambio <- fijar(i, "SC", mc * gl, sprintf("MS * gl = %s * %s", fmt(mc), fmt(gl)))
       else if (is.na(mc) && !is.na(sc) && !is.na(gl) && gl > 0)
-        cambio <- fijar(i, "MC", sc / gl, sprintf("SC / gl = %s / %s", fmt(sc), fmt(gl)))
+        cambio <- fijar(i, "MC", sc / gl, sprintf("SS / gl = %s / %s", fmt(sc), fmt(gl)))
       else if (is.na(gl) && !is.na(sc) && !is.na(mc) && mc > 0)
-        cambio <- fijar(i, "gl", round(sc / mc), sprintf("SC / MC = %s / %s", fmt(sc), fmt(mc)))
+        cambio <- fijar(i, "gl", round(sc / mc), sprintf("SS / MS = %s / %s", fmt(sc), fmt(mc)))
     }
     mse <- tabla$MC[err]
     for (i in efectos) {
       mc <- tabla$MC[i]; f <- tabla$F[i]
       if (is.na(f) && !is.na(mc) && !is.na(mse))
-        cambio <- fijar(i, "F", mc / mse, sprintf("MC / MSE = %s / %s", fmt(mc), fmt(mse)))
+        cambio <- fijar(i, "F", mc / mse, sprintf("MS / MSE = %s / %s", fmt(mc), fmt(mse)))
       else if (is.na(mc) && !is.na(f) && !is.na(mse))
         cambio <- fijar(i, "MC", f * mse, sprintf("F * MSE = %s * %s", fmt(f), fmt(mse)))
       else if (is.na(mse) && !is.na(mc) && !is.na(f)) {
-        cambio <- fijar(err, "MC", mc / f, sprintf("MC[%s] / F[%s] = %s / %s",
+        cambio <- fijar(err, "MC", mc / f, sprintf("MS %s / F %s = %s / %s",
                                                    tabla$fuente[i], tabla$fuente[i], fmt(mc), fmt(f)))
         mse <- tabla$MC[err]
       }
@@ -94,12 +95,12 @@ completar_anova <- function(tabla, N = NULL, agrupar = NULL, alpha = 0.05) {
     for (col in c("gl", "SC")) {
       faltan <- componentes[is.na(tabla[componentes, col])]
       if (length(faltan) == 0 && !conocido(tot, col)) {
-        cambio <- fijar(tot, col, sum(tabla[componentes, col]), "suma de las fuentes")
+        cambio <- fijar(tot, col, sum(tabla[componentes, col]), sprintf("suma de las fuentes = %s", paste(fmt(tabla[componentes, col]), collapse = " + ")))
       } else if (length(faltan) == 1 && conocido(tot, col)) {
         otros <- setdiff(componentes, faltan)
         cambio <- fijar(faltan, col, tabla[tot, col] - sum(tabla[otros, col]),
-                        sprintf("Total - resto = %s - %s", fmt(tabla[tot, col]),
-                                fmt(sum(tabla[otros, col]))))
+                        sprintf("Total - (%s) = %s - %s", paste(fmt(tabla[otros, col]), collapse = " + "),
+                                fmt(tabla[tot, col]), fmt(sum(tabla[otros, col]))))
       }
     }
     if (is.null(N) && conocido(tot, "gl")) N <- tabla$gl[tot] + 1
@@ -118,10 +119,12 @@ completar_anova <- function(tabla, N = NULL, agrupar = NULL, alpha = 0.05) {
     idx <- match(agrupar, tabla$fuente)
     if (anyNA(idx)) stop("No se encontraron: ", paste(agrupar[is.na(idx)], collapse = ", "))
     sc_add <- sum(tabla$SC[idx]); gl_add <- sum(tabla$gl[idx])
-    pasos <- c(pasos, sprintf(
-      "Se pasan al error: %s. SSE nuevo = %s + %s = %s; gl error nuevo = %s + %s = %s",
-      paste(agrupar, collapse = ", "), fmt(tabla$SC[err]), fmt(sc_add),
-      fmt(tabla$SC[err] + sc_add), tabla$gl[err], gl_add, tabla$gl[err] + gl_add))
+    pasos <- c(pasos,
+      "Se pasan al error" = paste(agrupar, collapse = ", "),
+      "SS Error nuevo" = sprintf("= %s + %s = %s", fmt(tabla$SC[err]),
+                                 paste(fmt(tabla$SC[idx]), collapse = " + "), fmt(tabla$SC[err] + sc_add)),
+      "gl Error nuevo" = sprintf("= %s + %s = %s", tabla$gl[err],
+                                 paste(fmt(tabla$gl[idx]), collapse = " + "), tabla$gl[err] + gl_add))
     tabla$SC[err] <- tabla$SC[err] + sc_add
     tabla$gl[err] <- tabla$gl[err] + gl_add
     tabla$MC[err] <- tabla$SC[err] / tabla$gl[err]
@@ -130,7 +133,8 @@ completar_anova <- function(tabla, N = NULL, agrupar = NULL, alpha = 0.05) {
     tot <- nrow(tabla)
     efectos <- setdiff(seq_len(nrow(tabla)), c(err, tot))
     tabla$F[efectos] <- tabla$MC[efectos] / tabla$MC[err]
-    pasos <- c(pasos, sprintf("MSE nuevo = %s; se recalculan los F", fmt(tabla$MC[err])))
+    pasos <- c(pasos, "MSE nuevo" = sprintf("= %s / %s = %s  (se recalculan los F)",
+                                            fmt(tabla$SC[err]), tabla$gl[err], fmt(tabla$MC[err])))
     tabla <- agregar_pvalor(tabla, efectos, err, alpha)
   }
   rownames(tabla) <- NULL
@@ -151,6 +155,6 @@ agregar_pvalor <- function(tabla, efectos, err, alpha) {
   tabla$F_critico[efectos] <- stats::qf(1 - alpha, tabla$gl[efectos], tabla$gl[err])
   tabla$decision <- ""
   tabla$decision[efectos] <- ifelse(tabla$F[efectos] > tabla$F_critico[efectos],
-                                    "Rechazo H0", "No rechazo H0")
+                                    "Se rechaza H0", "No se rechaza H0")
   tabla
 }

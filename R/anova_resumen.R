@@ -17,8 +17,8 @@ ss_entre <- function(medias, n, media_global = NULL) {
   if (is.null(media_global)) media_global <- sum(n * medias) / sum(n)
   ss <- sum(n * (medias - media_global)^2)
   attr(ss, "pasos") <- sprintf(
-    "SS = sum n_i (media_i - %s)^2 = %s", fmt(media_global),
-    paste0(n, "*(", fmt(medias), " - ", fmt(media_global), ")^2", collapse = " + ")
+    "= sum n_i (media_i - %s)^2 = %s = %s", fmt(media_global),
+    paste0(n, "(", fmt(medias), " - ", fmt(media_global), ")^2", collapse = " + "), fmt(ss)
   )
   ss
 }
@@ -43,10 +43,11 @@ anova1_resumen <- function(medias, sd, n, alpha = 0.05, nombres = NULL) {
   ssa <- ss_entre(medias, n, media_global)
   sse <- sum((n - 1) * sd^2)
   pasos <- c(
-    sprintf("Media global = sum(n_i * media_i) / N = %s", fmt(media_global)),
-    attr(ssa, "pasos"), sprintf("SS_factor = %s", fmt(ssa)),
-    sprintf("SSE = sum (n_i - 1) s_i^2 = %s = %s",
-            paste0(n - 1, "*", fmt(sd), "^2", collapse = " + "), fmt(sse))
+    "Media global" = sprintf("= sum n_i media_i / N = %s / %s = %s",
+                             fmt(sum(n * medias)), N, fmt(media_global)),
+    "SS Factor" = attr(ssa, "pasos"),
+    "SS Error" = sprintf("= sum (n_i - 1) s_i^2 = %s = %s",
+                         paste0(n - 1, "(", fmt(sd), ")^2", collapse = " + "), fmt(sse))
   )
   tabla <- data.frame(fuente = c("Factor", "Error", "Total"),
                       gl = c(k - 1, N - k, N - 1),
@@ -86,17 +87,22 @@ anova2_resumen <- function(medias, sd, r, alpha = 0.05, nombres = c("A", "B")) {
   ss_celdas <- ss_entre(as.vector(medias), r, mg)
   ssab <- ss_celdas - ssa - ssb
   sse <- (r - 1) * sum(sd^2)
-  pasos <- c(
-    sprintf("Media global = %s; medias de %s = (%s); medias de %s = (%s)",
-            fmt(mg), nombres[1], paste(fmt(ma), collapse = ", "),
-            nombres[2], paste(fmt(mb), collapse = ", ")),
-    sprintf("SS_%s = b*r * sum (media_i. - media..)^2 = %s", nombres[1], fmt(ssa)),
-    sprintf("SS_%s = a*r * sum (media_.j - media..)^2 = %s", nombres[2], fmt(ssb)),
-    sprintf("SS_celdas = r * sum (media_ij - media..)^2 = %s", fmt(ss_celdas)),
-    sprintf("SS_%s:%s = SS_celdas - SS_%s - SS_%s = %s",
-            nombres[1], nombres[2], nombres[1], nombres[2], fmt(ssab)),
-    sprintf("SSE = (r - 1) * sum s_ij^2 = %s", fmt(sse))
-  )
+  pasos <- stats::setNames(c(
+    sprintf("= %s", fmt(mg)),
+    sprintf("= (%s)", paste(fmt(ma), collapse = ", ")),
+    sprintf("= (%s)", paste(fmt(mb), collapse = ", ")),
+    sprintf("= b r sum (media_i. - media..)^2 = %d * %s = %s", b * r,
+            fmt(sum((ma - mg)^2)), fmt(ssa)),
+    sprintf("= a r sum (media_.j - media..)^2 = %d * %s = %s", a * r,
+            fmt(sum((mb - mg)^2)), fmt(ssb)),
+    sprintf("= r sum (media_ij - media..)^2 = %d * %s = %s", r,
+            fmt(sum((medias - mg)^2)), fmt(ss_celdas)),
+    sprintf("= SS celdas - SS %s - SS %s = %s - %s - %s = %s", nombres[1], nombres[2],
+            fmt(ss_celdas), fmt(ssa), fmt(ssb), fmt(ssab)),
+    sprintf("= (r - 1) sum s_ij^2 = %d * %s = %s", r - 1, fmt(sum(sd^2)), fmt(sse))
+  ), c("Media global", paste("Medias de", nombres[1]), paste("Medias de", nombres[2]),
+       paste("SS", nombres[1]), paste("SS", nombres[2]), "SS celdas",
+       paste0("SS ", nombres[1], ":", nombres[2]), "SS Error"))
   tabla <- data.frame(
     fuente = c(nombres, paste(nombres, collapse = ":"), "Error", "Total"),
     gl = c(a - 1, b - 1, (a - 1) * (b - 1), a * b * (r - 1), N - 1),
@@ -141,8 +147,9 @@ tukey_resumen <- function(medias, n, mse, gl_error, alpha = 0.05) {
                diferentes = q > q_crit)
   }))
   pasos <- c(
-    sprintf("Q critico = q(1 - %s; k = %d, gl = %s) = %s", alpha, k, gl_error, fmt(q_crit)),
-    "Q = |media_i - media_j| / sqrt(MSE/2 * (1/n_i + 1/n_j)); se rechaza H0: mu_i = mu_j si Q > Q critico"
+    "Estadistico" = "Q = |media_i - media_j| / sqrt(MSE/2 (1/n_i + 1/n_j))",
+    "Q critico" = sprintf("q(%s; k = %d, gl = %s) = %s", fmt(1 - alpha), k, fmt(gl_error), fmt(q_crit)),
+    "Regla" = "se rechaza H0: mu_i = mu_j si Q > Q critico"
   )
   nueva_salida("tukey_resumen", "Comparaciones de Tukey desde medias", pasos, tabla = tabla)
 }

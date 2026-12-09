@@ -30,12 +30,11 @@ levene_paso_a_paso <- function(y, grupo, centro = c("media", "mediana"), alpha =
   an <- anova1_resumen(as.vector(medias_z), as.vector(sd_z), n, alpha = alpha)
   nombre <- if (centro == "media") "Levene" else "Brown-Forsythe"
   pasos <- c(
-    sprintf("Centro de cada grupo (%s): %s", centro,
-            paste(names(centros), "=", fmt(centros), collapse = "; ")),
-    "z_ij = |y_ij - centro_i| (ver $datos)",
-    sprintf("Medias de z por grupo: %s",
-            paste(names(medias_z), "=", fmt(medias_z), collapse = "; ")),
-    "Se hace un ANOVA de un factor sobre los z:",
+    "Centro por grupo" = sprintf("(%s): %s", centro,
+                                 paste(names(centros), "=", fmt(centros), collapse = "; ")),
+    "Transformacion" = "z_ij = |y_ij - centro_i|   (tabla completa en $datos)",
+    "Medias de z" = paste(names(medias_z), "=", fmt(medias_z), collapse = "; "),
+    "ANOVA de un factor sobre los z:",
     an$pasos
   )
   w <- an$tabla$F[1]

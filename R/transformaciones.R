@@ -70,34 +70,32 @@ cambiar_referencia <- function(coef, dummies, referencia, nueva = NULL, vcov = N
   gama <- if (!is.null(pendiente)) t(vapply(niveles, function(l)
     fila(c(pendiente, if (l != referencia) interacciones[[l]])), numeric(p)))
 
-  pasos <- c(
-    sprintf("Intercepto de cada categoria: %s",
-            paste(sprintf("%s = %s", niveles,
-                          fmt(drop(alfa %*% coef))), collapse = "; ")))
+  pasos <- c("Intercepto por categoria" =
+               paste(sprintf("%s = %s", niveles, fmt(drop(alfa %*% coef))), collapse = "; "))
   if (!is.null(gama))
-    pasos <- c(pasos, sprintf("Pendiente de %s en cada categoria: %s", pendiente,
-                              paste(sprintf("%s = %s", niveles, fmt(drop(gama %*% coef))),
-                                    collapse = "; ")))
+    pasos <- c(pasos, stats::setNames(
+      paste(sprintf("%s = %s", niveles, fmt(drop(gama %*% coef))), collapse = "; "),
+      paste("Pendiente de", pendiente)))
 
   otros <- setdiff(names(coef), c(intercepto, dummies, pendiente, interacciones))
   identidad <- if (length(otros)) t(vapply(otros, fila, numeric(p))) else NULL
   if (is.null(nueva)) {
     Tm <- rbind(alfa, if (!is.null(gama)) `rownames<-`(gama, paste0(pendiente, ":", niveles)))
-    pasos <- c(pasos, "Modelo sin intercepto: cada dummy toma el intercepto de su categoria",
-               if (!is.null(gama)) "y cada interaccion toma la pendiente de su categoria")
+    pasos <- c(pasos, "Sin intercepto" = paste0("cada dummy toma el intercepto de su categoria",
+               if (!is.null(gama)) " y cada interaccion su pendiente"))
   } else {
     resto <- setdiff(niveles, nueva)
     dif <- alfa[resto, , drop = FALSE] - matrix(alfa[nueva, ], length(resto), p, byrow = TRUE)
     Tm <- rbind(`rownames<-`(alfa[nueva, , drop = FALSE], intercepto), dif)
-    pasos <- c(pasos, sprintf(
-      "Nueva referencia %s: intercepto = %s; cada dummy = intercepto de su categoria - %s",
+    pasos <- c(pasos, "Nueva referencia" = sprintf(
+      "%s: intercepto = %s; cada dummy = intercepto de su categoria - %s",
       nueva, fmt(sum(alfa[nueva, ] * coef)), fmt(sum(alfa[nueva, ] * coef))))
     if (!is.null(gama)) {
       difg <- gama[resto, , drop = FALSE] - matrix(gama[nueva, ], length(resto), p, byrow = TRUE)
       Tm <- rbind(Tm, `rownames<-`(gama[nueva, , drop = FALSE], pendiente),
                   `rownames<-`(difg, paste0(pendiente, ":", resto)))
-      pasos <- c(pasos, sprintf("Pendiente base = pendiente de %s; cada interaccion = su pendiente - esa",
-                                nueva))
+      pasos <- c(pasos, "Pendientes" = sprintf(
+        "base = la de %s; cada interaccion = su pendiente - la de %s", nueva, nueva))
     }
   }
   Tm <- rbind(Tm, identidad)
@@ -108,7 +106,7 @@ cambiar_referencia <- function(coef, dummies, referencia, nueva = NULL, vcov = N
     vcov <- as.matrix(vcov)[names(coef), names(coef)]
     V_nuevo <- Tm %*% vcov %*% t(Tm)
     tabla$ee <- sqrt(diag(V_nuevo))
-    pasos <- c(pasos, "V(b nuevo) = T V T'")
+    pasos <- c(pasos, "Errores estandar" = "de V(b nuevo) = T V T'")
   }
   titulo <- if (is.null(nueva)) "Modelo sin intercepto (una dummy por categoria)" else
     sprintf("Coeficientes con %s como referencia", nueva)
@@ -144,18 +142,19 @@ transformar_anova <- function(tabla, a, b = 0, medias = NULL, sd = NULL, ...) {
   tabla <- tabla[, keep]
   for (col in intersect(c("SC", "MC"), names(tabla))) tabla[[col]] <- a^2 * tabla[[col]]
   res <- completar_anova(tabla, ...)
-  res$pasos <- c(sprintf(
-    "Y = %s X + %s  =>  SC_Y = a^2 SC_X = %s SC_X (igual para MC); gl, F y p-valores no cambian",
-    fmt(a), fmt(b), fmt(a^2)), res$pasos)
+  res$pasos <- c(
+    "Transformacion" = sprintf("Y = %s X + %s", fmt(a), fmt(b)),
+    "Regla" = sprintf("SS_Y = a^2 SS_X = %s SS_X (igual MS); gl, F y p-valores no cambian", fmt(a^2)),
+    res$pasos)
   if (!is.null(medias)) {
     res$medias <- a * medias + b
-    res$pasos <- c(res$pasos, sprintf("Medias de Y = a*media_X + b = (%s)",
-                                      paste(fmt(res$medias), collapse = ", ")))
+    res$pasos <- c(res$pasos, "Medias de Y" = sprintf("= a media_X + b = (%s)",
+                                                      paste(fmt(res$medias), collapse = ", ")))
   }
   if (!is.null(sd)) {
     res$sd <- abs(a) * sd
-    res$pasos <- c(res$pasos, sprintf("Desviaciones de Y = |a|*s_X = (%s)",
-                                      paste(fmt(res$sd), collapse = ", ")))
+    res$pasos <- c(res$pasos, "Desviaciones de Y" = sprintf("= |a| s_X = (%s)",
+                                                            paste(fmt(res$sd), collapse = ", ")))
   }
   res$titulo <- "ANOVA de la variable transformada"
   res

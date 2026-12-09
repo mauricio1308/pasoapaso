@@ -4,6 +4,9 @@
   al cambiar la categoria de referencia de las dummies o al pasar al modelo sin
   intercepto; incluye pendientes por categoria.
 * `transformar_anova()`: tabla ANOVA de Y = aX + b a partir de la de X.
+* Salidas rediseñadas: pasos con etiquetas alineadas, hipótesis escritas con
+  los parámetros, menos decimales, tablas sin NA, tildes y símbolos (μ, Σ, √, ≠)
+  en consolas UTF-8, con versión ASCII en las demás.
 
 # pasoapaso 0.1.0
 

@@ -42,38 +42,16 @@ contraste_lineal <- function(coef, c, h0 = 0, vcov = NULL, gl = NULL,
     c <- cc
   }
   if (length(c) != length(coef)) stop("'c' y 'coef' deben tener la misma longitud.")
+  nombres <- if (is.null(names(coef))) paste0("beta_", seq_along(coef) - 1) else
+    paste0("beta_", sub("^b([0-9]+)$", "\\1", sub("^\\(Intercept\\)$|^_cons$", "0", names(coef))))
   est <- sum(c * coef)
-  v <- drop(t(c) %*% vcov %*% c)
-  ee <- sqrt(v)
-  t_ep <- (est - h0) / ee
-  signo <- c(distinto = "!=", mayor = ">", menor = "<")[alternativa]
-  if (alternativa == "distinto") {
-    crit <- stats::qt(1 - alpha / 2, gl); p <- 2 * stats::pt(-abs(t_ep), gl)
-    rechazo <- abs(t_ep) > crit
-    region <- sprintf("|t| > %s", fmt(crit))
-  } else if (alternativa == "mayor") {
-    crit <- stats::qt(1 - alpha, gl); p <- stats::pt(t_ep, gl, lower.tail = FALSE)
-    rechazo <- t_ep > crit
-    region <- sprintf("t > %s", fmt(crit))
-  } else {
-    crit <- -stats::qt(1 - alpha, gl); p <- stats::pt(t_ep, gl)
-    rechazo <- t_ep < crit
-    region <- sprintf("t < %s", fmt(crit))
-  }
-  t2 <- stats::qt(1 - alpha / 2, gl)
-  ic <- est + c(-1, 1) * t2 * ee
-  pasos <- c(
-    sprintf("H0: c'b = %s   vs   H1: c'b %s %s", fmt(h0), signo, fmt(h0)),
-    sprintf("c'b = %s", fmt(est)),
-    sprintf("Var(c'b) = c' V c = %s;  ee = %s", fmt(v), fmt(ee)),
-    sprintf("t = (%s - %s) / %s = %s  con %s gl", fmt(est), fmt(h0), fmt(ee), fmt(t_ep), gl),
-    sprintf("Region de rechazo: %s;  p-valor = %s", region, fmt(p)),
-    sprintf("IC %s%% para c'b: [%s ; %s]", 100 * (1 - alpha), fmt(ic[1]), fmt(ic[2]))
-  )
-  nueva_salida("contraste_lineal", "Prueba sobre una combinacion lineal", pasos,
-               estimacion = est, ee = ee, t = t_ep, t_critico = crit, p_valor = p,
-               ic = ic, gl = gl,
-               conclusion = if (rechazo) "Decision: se rechaza H0." else "Decision: no se rechaza H0.")
+  v <- drop(t(c) %*% as.matrix(vcov) %*% c)
+  calc <- list(
+    estimacion = sprintf("%s = %s", combinacion(c, paste0("(", fmt(coef), ")")), fmt(est)),
+    varianza = sprintf("c' V c = %s", fmt(v)))
+  prueba_t(est, v, h0, gl, alternativa, alpha,
+           parametro = combinacion(c, nombres), calc = calc,
+           titulo = "Prueba sobre una combinacion lineal de coeficientes")
 }
 
 #' Contraste de medias en un ANOVA
@@ -81,7 +59,8 @@ contraste_lineal <- function(coef, c, h0 = 0, vcov = NULL, gl = NULL,
 #' Prueba \eqn{H_0: \sum c_i \mu_i = h_0} con
 #' \eqn{Var = MSE \sum c_i^2 / n_i}.
 #'
-#' @param medias Medias de los niveles.
+#' @param medias Medias de los niveles (si tienen nombres, se usan en la
+#'   hipotesis).
 #' @param n Observaciones por nivel.
 #' @param mse Cuadrado medio del error.
 #' @param gl_error Grados de libertad del error.
@@ -96,12 +75,62 @@ contraste_lineal <- function(coef, c, h0 = 0, vcov = NULL, gl = NULL,
 contraste_medias <- function(medias, n, mse, gl_error, c, h0 = 0,
                              alternativa = c("distinto", "mayor", "menor"),
                              alpha = 0.05) {
-  n <- rep_len(n, length(medias))
-  res <- contraste_lineal(medias, c, h0 = h0, vcov = diag(mse / n, length(n)),
-                          gl = gl_error, alternativa = alternativa, alpha = alpha)
-  res$pasos[3] <- sprintf("Var = MSE * sum c_i^2 / n_i = %s * (%s) = %s;  ee = %s",
-                          fmt(mse), paste0(c, "^2/", n, collapse = " + "),
-                          fmt(res$ee^2), fmt(res$ee))
-  res$titulo <- "Contraste de medias"
-  res
+  alternativa <- match.arg(alternativa)
+  k <- length(medias)
+  n <- rep_len(n, k)
+  if (length(c) != k) stop("'c' debe tener un coeficiente por media.")
+  nombres <- paste0("mu_", if (is.null(names(medias))) seq_len(k) else names(medias))
+  est <- sum(c * medias)
+  suma <- sum(c^2 / n)
+  v <- mse * suma
+  usados <- c != 0
+  terminos <- paste0(ifelse(c[usados] < 0, paste0("(", fmt(c[usados]), ")"), fmt(c[usados])),
+                     "^2/", n[usados])
+  calc <- list(
+    estimacion = sprintf("%s = %s", combinacion(c, paste0("(", fmt(medias), ")")), fmt(est)),
+    varianza = sprintf("MSE * sum c_i^2/n_i = %s * [%s] = %s * %s = %s",
+                       fmt(mse), paste(terminos, collapse = " + "), fmt(mse), fmt(suma), fmt(v)))
+  prueba_t(est, v, h0, gl_error, alternativa, alpha,
+           parametro = combinacion(c, nombres), calc = calc,
+           titulo = "Contraste de medias")
+}
+
+# Nucleo comun de las pruebas t sobre una combinacion lineal
+prueba_t <- function(est, v, h0, gl, alternativa, alpha, parametro, calc, titulo) {
+  ee <- sqrt(v)
+  t_ep <- (est - h0) / ee
+  if (alternativa == "distinto") {
+    crit <- stats::qt(1 - alpha / 2, gl); p <- 2 * stats::pt(-abs(t_ep), gl)
+    rechazo <- abs(t_ep) > crit
+    region <- sprintf("|t| > %s", fmt(crit)); signo <- "!="
+    comp <- sprintf("|t| = %s %s %s", fmt(abs(t_ep)), if (rechazo) ">" else "<=", fmt(crit))
+  } else if (alternativa == "mayor") {
+    crit <- stats::qt(1 - alpha, gl); p <- stats::pt(t_ep, gl, lower.tail = FALSE)
+    rechazo <- t_ep > crit
+    region <- sprintf("t > %s", fmt(crit)); signo <- ">"
+    comp <- sprintf("t = %s %s %s", fmt(t_ep), if (rechazo) ">" else "<=", fmt(crit))
+  } else {
+    crit <- -stats::qt(1 - alpha, gl); p <- stats::pt(t_ep, gl)
+    rechazo <- t_ep < crit
+    region <- sprintf("t < %s", fmt(crit)); signo <- "<"
+    comp <- sprintf("t = %s %s %s", fmt(t_ep), if (rechazo) "<" else ">=", fmt(crit))
+  }
+  ic <- est + c(-1, 1) * stats::qt(1 - alpha / 2, gl) * ee
+  pasos <- c(
+    "H0" = sprintf("%s = %s", parametro, fmt(h0)),
+    "H1" = sprintf("%s %s %s      (alpha = %s)", parametro, signo, fmt(h0), fmt(alpha)),
+    "Estimacion" = calc$estimacion,
+    "Varianza" = calc$varianza,
+    "Error estandar" = sprintf("sqrt(%s) = %s", fmt(v), fmt(ee)),
+    "Estadistico" = sprintf("t = (%s - %s) / %s = %s      (gl = %s)",
+                            fmt(est), fmt(h0), fmt(ee), fmt(t_ep), fmt(gl)),
+    "Region de rechazo" = region,
+    "p-valor" = fmt_p(p),
+    "IC" = sprintf("%s%% bilateral: [%s ; %s]", fmt(100 * (1 - alpha)), fmt(ic[1]), fmt(ic[2]))
+  )
+  nueva_salida("contraste_lineal", titulo, pasos,
+               estimacion = est, ee = ee, t = t_ep, t_critico = crit, p_valor = p,
+               ic = ic, gl = gl,
+               conclusion = sprintf("Decision: %s H0  (%s).",
+                                    if (rechazo) "se rechaza" else "no se rechaza", comp))
 }

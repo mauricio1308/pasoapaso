@@ -16,7 +16,8 @@ contraste_medias(
 )
 }
 \arguments{
-\item{medias}{Medias de los niveles.}
+\item{medias}{Medias de los niveles (si tienen nombres, se usan en la
+hipotesis).}
 
 \item{n}{Observaciones por nivel.}
 
