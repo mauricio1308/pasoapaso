@@ -1,7 +1,7 @@
 # pasoapaso
 
 ANOVA y regresión **a partir de información resumida o incompleta**, mostrando cada paso en español.
-Pensado para cursos de Probabilidad y Estadística / Fundamentos de Modelado Estadístico.
+Pensado para cursos de Probabilidad y Estadística II / Fundamentos de Modelado Estadístico.
 
 ```r
 devtools::install("~/Downloads/pasoapaso")   # o devtools::load_all()
