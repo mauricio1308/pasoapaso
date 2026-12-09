@@ -22,6 +22,8 @@ library(pasoapaso)
 | `ols_matrices()` | β̂, tabla ANOVA y vcov desde XᵗX (o su inversa) y XᵗY. |
 | `xtx_submodelo()` | XᵗX y XᵗY de un submodelo (incluso con una X como respuesta). |
 | `simetrica()` | Arma una matriz simétrica a partir de su triángulo inferior, como aparece en los enunciados. |
+| `cambiar_referencia()` | Coeficientes y errores estándar con otra categoría de referencia o sin intercepto. |
+| `transformar_anova()` | Tabla ANOVA de Y = aX + b desde la de X. |
 | `levene_paso_a_paso()` | Levene / Brown-Forsythe mostrando los zᵢⱼ y el ANOVA sobre ellos. |
 
 Ejemplo (ANOVA de 3 factores con huecos):

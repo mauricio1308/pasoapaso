@@ -1,3 +1,10 @@
+# pasoapaso (desarrollo)
+
+* `cambiar_referencia()`: reexpresa coeficientes (y su matriz de covarianzas)
+  al cambiar la categoria de referencia de las dummies o al pasar al modelo sin
+  intercepto; incluye pendientes por categoria.
+* `transformar_anova()`: tabla ANOVA de Y = aX + b a partir de la de X.
+
 # pasoapaso 0.1.0
 
 * Primera versión.

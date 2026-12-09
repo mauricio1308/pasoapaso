@@ -135,3 +135,36 @@ test_that("Submatriz de X'X (Regresion, ej. 6)", {
                                     c(2, -11, 61, -13), c(3, 7, -13, 21)))
   expect_equal(unname(s$xty), c(-7, 28, -3, 5))
 })
+
+test_that("Cambiar categoria de referencia (Regresion, ej. 7)", {
+  b <- c(`(Intercept)` = 57.286, Y = 4.619, T = 18.857)
+  v0 <- 1.973^2
+  V <- matrix(c(v0, -v0, -v0, -v0, 2 * v0, v0, -v0, v0, 2 * v0), 3,
+              dimnames = list(names(b), names(b)))
+  d <- c(Youtube = "Y", Twitter = "T")
+  r1 <- cambiar_referencia(b, d, "Facebook", "Youtube", vcov = V)
+  expect_equal(unname(r1$coef), c(61.905, -4.619, 14.238))
+  expect_equal(r1$tabla$ee, c(1.973, 2.790, 2.790), tolerance = 1e-3)
+  r2 <- cambiar_referencia(b, d, "Facebook", "Twitter")
+  expect_equal(unname(r2$coef), c(76.143, -18.857, -14.238))
+  r3 <- cambiar_referencia(b, d, "Facebook", NULL)
+  expect_equal(unname(r3$coef), c(57.286, 61.905, 76.143))
+  expect_equal(names(r3$coef), c("Facebook", "Youtube", "Twitter"))
+})
+
+test_that("Cambiar referencia con pendientes por categoria (Regresion, ej. 4)", {
+  b <- c(`(Intercept)` = -0.023, X1 = 0.08, X2 = 4.41, X3 = 3.32,
+         `X1:X2` = 0.021, `X1:X3` = -0.0012)
+  r <- cambiar_referencia(b, c(M320 = "X2", M380 = "X3"), "C900", "M320",
+                          pendiente = "X1", interacciones = c(M320 = "X1:X2", M380 = "X1:X3"))
+  expect_equal(unname(r$coef[c("(Intercept)", "C900", "M380", "X1", "X1:C900", "X1:M380")]),
+               c(4.387, -4.41, -1.09, 0.101, -0.021, -0.0222))
+})
+
+test_that("ANOVA de una variable transformada (Examen II, ej. 4)", {
+  x <- data.frame(fuente = c("Altura", "Error", "Total"), gl = c(2, 15, 17),
+                  SC = c(80.56, 36.4, 116.96))
+  y <- transformar_anova(x, a = 9 / 5, b = 32)
+  expect_equal(y$tabla$SC, c(261.01, 117.94, 378.95), tolerance = 1e-4)
+  expect_equal(y$tabla$F[1], completar_anova(x)$tabla$F[1])
+})
